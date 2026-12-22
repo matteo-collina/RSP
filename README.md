@@ -17,6 +17,10 @@
 ---
 ## Updates
 
+> **22/12/2026** - **RSP 2.1.0 RELEASED**
+
+Version 2.1.0 adds support for the **GoPro Mission 1** series and selectable **White Balance** presets (**Auto**, **5500K**, and **6500K**) directly inside the rebuilt **Tools > GoPro QR Code** generator, with PNG export for field use. Grab the standalone builds from the [Releases page](https://github.com/matteo-collina/RSP/releases).
+
 > **08/10/2026** - **RSP 2.0.0 RELEASED**
 
 Version 2.0.0 is out, with standalone builds for Windows *(CPU and CUDA/GPU variants)* and macOS. Grab it from the [Releases page](https://github.com/matteo-collina/RSP/releases). This version include the RSP Plugin for Metashape and the installer.
@@ -165,11 +169,11 @@ Installed into Agisoft Metashape Pro with one click from the Image Processor (**
 ### Features
 
 ### Install GoPro script
-To install the script you have to simply scan the QR code provided. Then, put the GoPros in Photo mode, and turn on the intervalometer function. You are ready to go!
+To install the script, open **Tools > GoPro QR Code** in RSP Image Processor, select your camera model (**GoPro Mission 1** or **HERO 7–13 Black / HERO11 Mini / HERO5 Session**) and desired White Balance (**Auto**, **5500K**, or **6500K**), and scan the generated QR code with each camera. Then put the GoPros in Photo mode and turn on the intervalometer function. You are ready to go!
 
-When the GoPros turn on, you will see some values on the main scene. This means that the script has been executed. To trigger the acquistion shake vigorously the Array and the cameras will start acquiring pictures.
+When the GoPros turn on, you will see some values on the main screen. This means that the script has been executed. To trigger the acquisition shake vigorously the Array and the cameras will start acquiring pictures.
 
-**NB: To scan the QR code the Lab version of the GoPro firmware needs to be installed. GoPro Labs currently supports HERO13/12/11/10/9/8/7 Black, HERO11 Black Mini, and HERO5 Session.**
+**NB: To scan the QR code the Labs version of the GoPro firmware needs to be installed. GoPro Labs currently supports GoPro Mission 1 (1 / 1 Pro / 1 Pro ILS), HERO13/12/11/10/9/8/7 Black, HERO11 Black Mini, and HERO5 Session.** For Mission 1 cameras, the QR code sets `*STBY=1` (requires Labs firmware v1.30.70+) so the camera exits standby promptly and runs the boot script on next startup.
 
 *Please refere to the [GoPro Labs website](https://community.gopro.com/s/article/GoPro-Labs?language=en_US) on how to install the firmware on your GoPros. It requires to download and copy a zip file in your micro-sd and reboot the camera.*
 

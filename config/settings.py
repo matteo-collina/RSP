@@ -20,8 +20,8 @@ def get_resource_path(relative_path):
 
 # Application metadata
 APP_NAME = "RSP Image Processor"
-APP_VERSION = "2.0.0"
-APP_DATE = "October 2026"
+APP_VERSION = "2.1.0"
+APP_DATE = "December 2026"
 CONTACT_EMAIL = "matteo.collina@vuw.ac.nz"
 APP_AUTHOR = "Matteo Collina"
 APP_ORGANIZATION = "Victoria University of Wellington"
@@ -109,7 +109,6 @@ GUI_MAX_THREADS = 32
 ASSETS_DIR = get_resource_path("assets")
 APP_ICON = os.path.join(ASSETS_DIR, "app_icon.png")
 UNIVERSITY_LOGO = os.path.join(ASSETS_DIR, "university_logo.png")
-GOPRO_QR_CODE = os.path.join(ASSETS_DIR, "gopro_qr_code.png")
 
 # RSP Metashape plugin sources (scripts/), copied out by Tools > Install RSP Metashape Plugin
 METASHAPE_PLUGIN_SOURCE_DIR = get_resource_path("scripts")
@@ -139,13 +138,3 @@ Contact: {contact}""".format(
     date=APP_DATE,
     contact=CONTACT_EMAIL
 )
-
-# GoPro settings text
-GOPRO_SETTINGS_TEXT = """SETTINGS
-
-White-Balance: Auto
-
-
-YOU NEED THE LABS FIRMWARE IN ORDER TO USE IT. PLEASE, REFER TO DOCUMENTATION.
-
-PLEASE, REMEMBER TO TURN ON INTERVALOMETER FUNCTION ON THE GOPRO."""

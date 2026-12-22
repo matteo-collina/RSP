@@ -4,59 +4,148 @@ Custom dialog windows for the application.
 
 import os
 import platform
-from PyQt6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QLabel, 
-                            QPushButton, QMessageBox, QLineEdit, QFileDialog)
+from PyQt6.QtWidgets import (QComboBox, QDialog, QFileDialog, QFormLayout,
+                             QHBoxLayout, QLabel, QLineEdit, QMessageBox,
+                             QPushButton, QVBoxLayout)
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QPixmap
+from PyQt6.QtGui import QImage, QPixmap
 
-from config.settings import (GOPRO_QR_CODE, ABOUT_TEXT, GOPRO_SETTINGS_TEXT,
-                             METASHAPE_PLUGIN_SOURCE_DIR)
-from src.core import metashape_plugin
+from config.settings import ABOUT_TEXT, METASHAPE_PLUGIN_SOURCE_DIR
+from src.core import gopro_qr, metashape_plugin
+
+
+def _gray_array_to_qimage(img) -> QImage:
+    """Convert a contiguous 2D uint8 grayscale numpy array to a detached QImage."""
+    h, w = img.shape
+    return QImage(img.data, w, h, img.strides[0], QImage.Format.Format_Grayscale8).copy()
 
 
 class GoProDialog(QDialog):
-    """Dialog showing GoPro QR code and settings."""
-    
+    """Dialog generating and displaying GoPro Labs setup QR codes."""
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setWindowTitle("GoPro QR Code")
-        self.setWindowIcon(parent.windowIcon() if parent else None)
+        if parent:
+            self.setWindowIcon(parent.windowIcon())
         self.setModal(True)
-        
+
+        self._current_command = ""
         self.setup_ui()
-    
+
     def setup_ui(self):
         """Setup the dialog UI."""
         layout = QVBoxLayout(self)
-        
-        # Load and display QR code image
-        if os.path.isfile(GOPRO_QR_CODE):
-            image_label = QLabel()
-            pixmap = QPixmap(GOPRO_QR_CODE)
-            # Scale the QR code to a reasonable size
-            scaled_pixmap = pixmap.scaled(400, 400, Qt.AspectRatioMode.KeepAspectRatio, 
-                                        Qt.TransformationMode.SmoothTransformation)
-            image_label.setPixmap(scaled_pixmap)
-            image_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            layout.addWidget(image_label)
-        
-        # Add settings text
-        text_label = QLabel(GOPRO_SETTINGS_TEXT)
-        text_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        text_label.setWordWrap(True)
-        layout.addWidget(text_label)
-        
-        # Add OK button
+        layout.setContentsMargins(18, 18, 18, 16)
+        layout.setSpacing(12)
+
+        # Camera model & White Balance selectors
+        controls_form = QFormLayout()
+        controls_form.setSpacing(8)
+        controls_form.setLabelAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+
+        self.camera_combo = QComboBox()
+        for profile in gopro_qr.CAMERA_PROFILES:
+            self.camera_combo.addItem(profile.label, profile.id)
+        self.camera_combo.currentIndexChanged.connect(self._update_qr)
+
+        self.wb_combo = QComboBox()
+        for wb in gopro_qr.WHITE_BALANCE_OPTIONS:
+            self.wb_combo.addItem(wb.label, wb.id)
+        self.wb_combo.currentIndexChanged.connect(self._update_qr)
+
+        camera_label = QLabel("Camera Model:")
+        camera_label.setObjectName("sectionLabel")
+        wb_label = QLabel("White Balance:")
+        wb_label.setObjectName("sectionLabel")
+
+        controls_form.addRow(camera_label, self.camera_combo)
+        controls_form.addRow(wb_label, self.wb_combo)
+        layout.addLayout(controls_form)
+
+        # QR code display on a high-contrast white card for reliable scanning
+        qr_row = QHBoxLayout()
+        qr_row.addStretch()
+        self.qr_label = QLabel()
+        self.qr_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.qr_label.setStyleSheet(
+            "background-color: #FFFFFF; border-radius: 12px; padding: 10px;"
+        )
+        qr_row.addWidget(self.qr_label)
+        qr_row.addStretch()
+        layout.addLayout(qr_row)
+
+        # Reminder note
+        reminder_label = QLabel(gopro_qr.GOPRO_REMINDER_TEXT)
+        reminder_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        reminder_label.setWordWrap(True)
+        reminder_label.setStyleSheet(
+            "background-color: rgba(255, 255, 255, 0.04);"
+            "border: 1px solid rgba(255, 255, 255, 0.08);"
+            "border-radius: 10px;"
+            "padding: 10px 12px;"
+        )
+        layout.addWidget(reminder_label)
+
+        # Bottom action buttons
         button_layout = QHBoxLayout()
+        save_button = QPushButton("Save QR Code...")
+        save_button.clicked.connect(self._save_qr_code)
         ok_button = QPushButton("OK")
+        ok_button.setObjectName("processButton")
         ok_button.clicked.connect(self.accept)
+        button_layout.addWidget(save_button)
         button_layout.addStretch()
         button_layout.addWidget(ok_button)
-        button_layout.addStretch()
         layout.addLayout(button_layout)
-        
-        # Set dialog size
-        self.resize(500, 600)
+
+        self.setMinimumWidth(520)
+        self._update_qr()
+        self._fit_height()
+
+    def _selected_ids(self):
+        return self.camera_combo.currentData(), self.wb_combo.currentData()
+
+    def _fit_height(self):
+        """Ensure wrapped labels never clip at the dialog's width."""
+        width = max(self.width(), self.minimumWidth())
+        height = self.layout().totalHeightForWidth(width)
+        if height > 0:
+            self.resize(width, height)
+
+    def _update_qr(self):
+        """Regenerate the QR pixmap for the active camera and white balance."""
+        camera_id, wb_id = self._selected_ids()
+        command = gopro_qr.build_command(camera_id, wb_id)
+        self._current_command = command
+
+        qr_array = gopro_qr.generate_qr_image(command, target_size=360)
+        pixmap = QPixmap.fromImage(_gray_array_to_qimage(qr_array))
+        self.qr_label.setPixmap(pixmap)
+
+    def _save_qr_code(self):
+        """Export a high-resolution PNG of the currently selected QR code."""
+        camera_id, wb_id = self._selected_ids()
+        default_name = gopro_qr.default_export_filename(camera_id, wb_id)
+        file_path, _ = QFileDialog.getSaveFileName(
+            self,
+            "Save GoPro QR Code",
+            default_name,
+            "PNG Image (*.png);;All Files (*)",
+        )
+        if not file_path:
+            return
+        if not file_path.lower().endswith(".png"):
+            file_path += ".png"
+
+        # Render at high resolution for crisp printing/lamination; save via
+        # QImage so Unicode file paths work reliably on all platforms.
+        qr_array = gopro_qr.generate_qr_image(self._current_command, target_size=800)
+        qimage = _gray_array_to_qimage(qr_array)
+        if qimage.save(file_path, "PNG"):
+            show_message_box(self, "QR Code Saved", f"QR code saved to:\n{file_path}")
+        else:
+            show_message_box(self, "Save Failed", f"Could not save QR code to:\n{file_path}", "critical")
 
 
 class AboutDialog(QDialog):
