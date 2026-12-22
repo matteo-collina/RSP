@@ -112,6 +112,17 @@ jobs:
         with:
           path: artifacts
 
+      - name: Split assets exceeding the release size limit
+        shell: bash
+        run: |
+          for file in artifacts/*/*; do
+            [ -f "$file" ] || continue
+            if (( $(stat -c %s "$file") >= 2147483648 )); then
+              split -b 1900M -d -a 3 --numeric-suffixes=1 -- "$file" "$file.part"
+              rm -- "$file"
+            fi
+          done
+
       - name: Attach artifacts to the release
         uses: softprops/action-gh-release@v2
         with:
