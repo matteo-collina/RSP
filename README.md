@@ -47,6 +47,20 @@ RSP is a comprehensive toolkit designed to streamline the capture and processing
 - **Accurate 3D model scaling** — an in-app Metashape plugin (calibration wizard + scaling), no scalebar needed in the field.
 - **Standalone builds** for Windows and macOS — download them from the [Releases page](https://github.com/matteo-collina/RSP/releases), or run from source *(see [INSTALL.md](INSTALL.md))*
 
+Large release downloads may be split into numbered `.part001`, `.part002`, etc.
+Download all parts into the same folder and join them before extracting or
+opening the file. For example, in Windows Command Prompt:
+
+```cmd
+copy /b "RSP-2.1.0-windows-cuda.zip.part*" "RSP-2.1.0-windows-cuda.zip"
+```
+
+On macOS, use Terminal (substitute the actual filename):
+
+```bash
+cat RSP-arm64.dmg.part* > RSP-arm64.dmg
+```
+
 ***
 
 ## Description
